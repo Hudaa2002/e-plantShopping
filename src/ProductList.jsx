@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import './ProductList.css';
 import CartItem from './CartItem';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { addItem } from './CartSlice';
 
 function ProductList({ onHomeClick }) {
@@ -12,6 +12,9 @@ function ProductList({ onHomeClick }) {
     const [addedToCart, setAddedToCart] = useState({});
 
     const dispatch = useDispatch();
+
+    // Get cart items from Redux store
+    const CartItems = useSelector(state => state.cart.items);
 
     const plantsArray = [
         {
@@ -223,7 +226,7 @@ function ProductList({ onHomeClick }) {
 
     const styleObj = {
         backgroundColor: '#4CAF50',
-        color: '#fff!important',
+        color: '#fff',
         padding: '15px',
         display: 'flex',
         justifyContent: 'space-between',
@@ -265,13 +268,22 @@ function ProductList({ onHomeClick }) {
         setShowCart(false);
     };
 
-    const handleAddToCart = (product) => {
-        dispatch(addItem(product));
+    // Add plant to Redux cart
+const handleAddToCart = (product) => {
+    dispatch(addItem(product));
 
-        setAddedToCart((prevState) => ({
-            ...prevState,
-            [product.name]: true,
-        }));
+    setAddedToCart((prevState) => ({
+        ...prevState,
+        [product.name]: true,
+    }));
+};
+
+    // Calculate total quantity of all cart items
+    const calculateTotalQuantity = () => {
+        return CartItems.reduce(
+            (total, item) => total + item.quantity,
+            0
+        );
     };
 
     return (
@@ -339,6 +351,8 @@ function ProductList({ onHomeClick }) {
                                         id="mainIconPathAttribute"
                                     ></path>
                                 </svg>
+
+                                <span>{calculateTotalQuantity()}</span>
                             </h1>
                         </a>
                     </div>
@@ -376,15 +390,17 @@ function ProductList({ onHomeClick }) {
                                         <div className="product-cost">
                                             {plant.cost}
                                         </div>
-
-                                        <button
-                                            className="product-button"
-                                            onClick={() => handleAddToCart(plant)}
-                                        >
-                                            {addedToCart[plant.name]
-                                                ? "Added to Cart"
-                                                : "Add to Cart"}
-                                        </button>
+<button
+    className={`product-button ${
+        addedToCart[plant.name] ? "added-to-cart" : ""
+    }`}
+    onClick={() => handleAddToCart(plant)}
+    disabled={addedToCart[plant.name]}
+>
+    {addedToCart[plant.name]
+        ? "Added to Cart"
+        : "Add to Cart"}
+</button>
                                     </div>
                                 ))}
                             </div>
@@ -392,7 +408,9 @@ function ProductList({ onHomeClick }) {
                     ))}
                 </div>
             ) : (
-                <CartItem onContinueShopping={handleContinueShopping} />
+                <CartItem
+                    onContinueShopping={handleContinueShopping}
+                />
             )}
         </div>
     );
